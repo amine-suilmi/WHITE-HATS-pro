@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Wi-Fi Cracking Simulator — White Hats Club</title>
+<style>
+  :root{
+    --bg:#0b0f14; --panel:#091018; --muted:#9aa5b1; --accent:#64c8ff;
+    --green:#68d391; --yellow:#ffd36e; --red:#ff6b6b; --white:#e6eef6;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, "Roboto Mono", monospace;
+  }
+  html,body{height:100%; margin:0; background:linear-gradient(180deg,#051017,#07121a);}
+  .wrap{max-width:1100px; margin:28px auto; padding:18px; border-radius:10px; background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); box-shadow:0 8px 30px rgba(0,0,0,0.6);}
+  header{display:flex; align-items:center; gap:18px; color:var(--accent)}
+  header h1{margin:0; font-size:18px; letter-spacing:0.06em}
+  #terminal{background:var(--panel); color:var(--white); padding:18px; border-radius:8px; min-height:480px; max-height:70vh; overflow:auto; box-shadow: inset 0 -6px 24px rgba(0,0,0,0.6);}
+  .line{white-space:pre-wrap; font-size:13px; line-height:1.35}
+  .prompt{color:var(--accent)}
+  #inputRow{display:flex; gap:8px; margin-top:12px; align-items:center}
+  input.cmd{flex:1; background:#07121b; color:var(--white); border:1px solid rgba(255,255,255,0.04); padding:8px 10px; border-radius:6px; outline:none; font-family:inherit}
+  button{background:#102135;color:var(--accent);border:1px solid rgba(255,255,255,0.03);padding:8px 12px;border-radius:6px; cursor:pointer}
+  .muted{color:var(--muted)}
+  .green{color:var(--green)} .yellow{color:var(--yellow)} .red{color:var(--red)}
+  .table{font-family:inherit; margin-top:8px;}
+  .progressbar{background:rgba(255,255,255,0.03); border-radius:6px; overflow:hidden; width:420px; height:12px;}
+  .progress{height:100%; width:0%; background:linear-gradient(90deg, rgba(100,200,255,0.9), rgba(104,211,145,0.9));}
+  a.small{color:var(--accent); font-size:12px}
+  footer{margin-top:10px; color:var(--muted); font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <svg width="36" height="36" viewBox="0 0 24 24" fill="none" style="filter:drop-shadow(0 2px 6px rgba(0,0,0,.6))">
+      <rect x="2" y="3" width="20" height="18" rx="3" fill="#071827"></rect>
+      <path d="M6 8h12M6 12h8" stroke="#64c8ff" stroke-width="1.4" stroke-linecap="round"/>
+    </svg>
+    <div>
+      <h1>WHITE HATS CLUB — Wi-Fi Cracking Simulator (SIMULATED)</h1>
+      <div class="muted">Educational demo — no real networks used</div>
+    </div>
+  </header>
+
+  <main id="terminal" aria-live="polite"></main>
+
+  <div id="inputRow">
+    <div class="prompt">└─$</div>
+    <input id="cmd" class="cmd" autocomplete="off" placeholder="Type a command (help, sudo airodump-ng wlan0mon, sudo airodump-ng -w home -c 6 --bssid 12:34:56:78:90:AB wlan0mon, sudo aireplay-ng --deauth 0 -a 12:34:56:78:90:AB wlan0mon, aircrack-ng home-01.cap -w rockyou.txt)" />
+    <button id="runBtn">Run</button>
+    <button id="clearBtn" title="Clear terminal">Clear</button>
+  </div>
+
+  <footer>Tip: This is a **fake** environment built to teach steps (scan → capture → deauth → crack). Share the repo URL with classmates.</footer>
+</div>
+
+<script>
+/* === Sim data (based on your C program) === */
+const networks = [
+  {bssid:"90:9A:4A:B8:F3:FB", essid:"MyWiFi", channel:2, power:-45, enc:"WPA2", auth:"PSK"},
+  {bssid:"AA:BB:CC:DD:EE:FF", essid:"GuestNet", channel:11, power:-67, enc:"WPA", auth:"PSK"},
+  {bssid:"12:34:56:78:90:AB", essid:"FreeWiFi", channel:6, power:-52, enc:"OPEN", auth:"NONE"},
+  {bssid:"CD:EF:12:34:56:78", essid:"OfficeNet", channel:1, power:-38, enc:"WPA2", auth:"PSK"},
+  {bssid:"11:22:33:44:55:66", essid:"Cafe_5G", channel:36, power:-71, enc:"WPA2", auth:"PSK"},
+  {bssid:"99:88:77:66:55:44", essid:"HotelWiFi", channel:9, power:-60, enc:"WPA", auth:"PSK"}
+];
+
+let monitor_active = false;
+let capture_running = false;
+let handshake_captured = false;
+let adapter = "wlan0";
+let target_bssid = "";
+let target_channel = 0;
+let capture_file = "";
+
+const term = document.getElementById("terminal");
+const input = document.getElementById("cmd");
+const runBtn = document.getElementById("runBtn");
+const clearBtn = document.getElementById("clearBtn");
+
+function println(txt, cls="line"){ const el=document.createElement("div"); el.className=cls; el.textContent=txt; term.appendChild(el); term.scrollTop = term.scrollHeight; }
+function printlnHTML(html){ const el=document.createElement("div"); el.className="line"; el.innerHTML=html; term.appendChild(el); term.scrollTop = term.scrollHeight; }
+
+/* Banner */
+function showBanner(){
+  println("====================================", "line");
+  println("       --WHITE HATS CLUB--");
+  println("    --WIFI CRACKING SIMULATOR PRO--");
+  println("====================================\\n");
+}
+showBanner();
+
+/* Command handlers */
+function help(topic=""){
+  if(!topic){
+    printlnHTML(`<span style="color:#64c8ff">┌─ <span style="color:#ffd36e"> WIFI CRACKING CHEAT SHEET </span>──────────────────────┐</span>`);
+    println("");
+    println("1. START MONITOR");
+    println("   sudo airmon-ng start wlan0 → wlan0mon");
+    println("");
+    println("2. SCAN NETWORKS");
+    println("   sudo airodump-ng wlan0mon → List BSSID, CH, ESSID");
+    println("   help scan → More details");
+    println("");
+    println("3. CAPTURE HANDSHAKE");
+    println("   sudo airodump-ng -w <name> -c <ch> --bssid <BSSID> wlan0mon");
+    println("   help capture → More details");
+    println("");
+    println("4. KICK CLIENTS");
+    println("   sudo aireplay-ng --deauth 0 -a <BSSID> wlan0mon");
+    println("   help deauth → More details");
+    println("");
+    println("5. CRACK PASSWORD");
+    println("   aircrack-ng <name>-01.cap -w rockyou.txt");
+    println("   help crack → More details");
+    println("");
+    println("6. STOP MONITOR");
+    println("   sudo airmon-ng stop wlan0mon → Back to wlan0");
+    println("");
+    println("Quick: ip addr | iwconfig | clear | help | exit");
+    println("");
+    return;
+  }
+  if(topic==="scan"){
+    println("┌─ SCAN NETWORKS (DISCOVERY)");
+    println("   sudo airodump-ng wlan0mon");
+    println("   → Shows: BSSID, CH, PWR, ENC, ESSID");
+    println("");
+    return;
+  }
+  if(topic==="capture"){
+    println("┌─ CAPTURE HANDSHAKE");
+    println("   sudo airodump-ng -w <name> -c <ch> --bssid <BSSID> wlan0mon");
+    println("   Ex: sudo airodump-ng -w home -c 6 --bssid 12:34:56:78:90:AB wlan0mon");
+    println("");
+    return;
+  }
+  if(topic==="deauth"){
+    println("┌─ DEAUTH (FORCE HANDSHAKE)");
+    println("   sudo aireplay-ng --deauth 0 -a <BSSID> wlan0mon");
+    println("");
+    return;
+  }
+  if(topic==="crack"){
+    println("┌─ CRACK PASSWORD (OFFLINE)");
+    println("   aircrack-ng <name>-01.cap -w rockyou.txt");
+    println("");
+    return;
+  }
+  println("[-] Unknown help topic: "+topic);
+}
+
+/* Basic commands */
+function cmd_ip_addr(){
+  println("1: lo: <LOOPBACK,UP> mtu 65536");
+  println("    inet 127.0.0.1/8");
+  println("3: "+adapter+": <UP> mtu 1500");
+  println("    inet 192.168.1.105/24\\n");
+}
+function cmd_iwconfig(){
+  println("lo        no wireless extensions.");
+  println("eth0      no wireless extensions.");
+  if(monitor_active){
+    println(adapter+"     IEEE 802.11  Mode:Monitor");
+    println("          Frequency:2.437 GHz\\n");
+  } else {
+    println(adapter+"     IEEE 802.11  ESSID:off/any");
+    println("          Mode:Managed\\n");
+  }
+}
+function cmd_airmon_check_kill(){ println("\u001b[32m[+] Killing conflicting processes... done\u001b[0m\\n"); }
+function cmd_airmon_start(){ if(monitor_active){ println("\u001b[31m[-] Monitor mode already active\u001b[0m\\n"); return;} adapter="wlan0mon"; monitor_active=true; println("\u001b[32mwlan0 -> "+adapter+" (monitor mode enabled)\u001b[0m\\n"); }
+function cmd_airmon_stop(){ if(!monitor_active){ println("\u001b[31m[-] Monitor mode not active\u001b[0m\\n"); return;} adapter="wlan0"; monitor_active=false; capture_running=false; println("\u001b[32m"+adapter+" stopped. Monitor mode disabled.\u001b[0m\\n"); }
+
+/* Simulated airodump scan */
+function cmd_airodump_scan(){
+  if(!monitor_active){ println("\u001b[31m[-] Monitor mode required\u001b[0m\\n"); return; }
+  println(""); // clear visual separation
+  let cycles = 50;
+  let i=0;
+  const iv = setInterval(()=>{
+    term.lastChild && term.lastChild.textContent.includes("Scan complete") && (clearInterval(iv), iv=null);
+    // Build header
+    const ch = (i % 13) + 1;
+    printlnHTML(`<span style="font-weight:600"> CH ${ch} ][ Elapsed: ${i} s ]</span>`);
+    println("");
+    println(" BSSID              PWR  Beacons    #Data, #/s  CH  MB   ENC   CIPHER  AUTH   ESSID");
+    const shown = Math.min(networks.length, Math.floor(i/4) || 1);
+    for(let n=0;n<shown;n++){
+      const net = networks[n];
+      println(` ${net.bssid}  ${net.power}    ${100 + n*10 + (i%5)}        ${(i+n)%30}      ${(i/2)%10}   ${net.channel}  54  ${net.enc}   ${net.enc!=="OPEN"?"CCMP":"NONE"}   ${net.auth}   ${net.essid}`);
+    }
+    println("");
+    println("Stations detected: "+((i/6)%4));
+    i++;
+    if(i>=cycles){ clearInterval(iv); println("\u001b[32m\n[+] Scan complete.\u001b[0m\\n"); }
+  },130);
+}
+
+/* Capture handshake simulation */
+function cmd_capture_handshake(file, bssid, channel){
+  if(!monitor_active){ println("\u001b[31m[-] Monitor mode required\u001b[0m\\n"); return; }
+  if(capture_running){ println("\u001b[31m[-] Capture already running\u001b[0m\\n"); return; }
+  const net = networks.find(n=>n.bssid===bssid);
+  if(!net){ println("\u001b[31m[-] BSSID not found. Run scan first.\u001b[0m\\n"); return; }
+  if(net.channel !== channel){ println(`\u001b[31m[-] Channel mismatch. Use CH ${net.channel}\u001b[0m\\n`); return; }
+  capture_file = file; capture_running=true; target_bssid=bssid; target_channel=channel;
+  println(`\u001b[32m[*] Starting airodump-ng capture on ${target_bssid} (CH ${target_channel})\u001b[0m`);
+  println(`[*] Writing to: ${capture_file}-01.cap\\n`);
+  // capture animation
+  let frame=0;
+  const frames=45;
+  const captureIV = setInterval(()=>{
+    printlnHTML(`<span style="font-weight:600">${handshake_captured?("WPA handshake: "+target_bssid):""}</span>`);
+    printlnHTML(` CH ${target_channel} ][ Elapsed: ${frame} s ]`);
+    println("");
+    println(" BSSID              PWR  Beacons    #Data, #/s  CH  MB   ENC   CIPHER  AUTH   ESSID");
+    const beacons = 200 + (frame*3);
+    const data_packets = frame * 12;
+    println(` ${target_bssid}  -42    ${beacons}       ${data_packets}   ${5 + (frame%6)}     ${target_channel}  54  WPA2  CCMP    PSK    ${net.essid}`);
+    println("");
+    println(" BSSID              STATION            PWR   Rate    Lost    Frames   Notes");
+    println(` ${target_bssid}  34:AF:12:56:89:AA  -58   54e-24     0      ${frame*7}`);
+    frame++;
+    if(frame>=frames){
+      clearInterval(captureIV);
+      println("\u001b[32m\n[+] Target active. Ready for deauthentication.\u001b[0m\\n");
+    }
+  },140);
+}
+
+/* Deauth simulation - will set handshake_captured and create fake .cap download */
+function cmd_deauth(bssid){
+  if(!monitor_active){ println("\u001b[31m[-] Monitor mode required\u001b[0m\\n"); return; }
+  if(!capture_running){ println("\u001b[31m[-] No capture running. Start airodump capture first.\u001b[0m\\n"); return;}
+  if(bssid !== target_bssid){ println("\u001b[31m[-] BSSID mismatch. Capture is on "+target_bssid+"\u001b[0m\\n"); return; }
+  println("\u001b[32m[*] Starting aireplay-ng deauthentication attack\u001b[0m");
+  println("[*] BSSID: "+bssid);
+  println("[*] Interface: wlan0mon");
+  println("[*] Sending infinite deauth frames...\\n");
+  let i=0;
+  const iv = setInterval(()=>{
+    const d = new Date();
+    const hh = String(d.getHours()).padStart(2,"0");
+    const mm = String(d.getMinutes()).padStart(2,"0");
+    const ss = String(d.getSeconds()).padStart(2,"0");
+    println(`${hh}:${mm}:${ss}  Sending 64 directed DeAuth. STMAC: [FF:FF:FF:FF:FF:FF]`);
+    i++;
+    if(i>140){ clearInterval(iv); println("\u001b[32m\n[+] Deauthentication completed\u001b[0m"); println("[+] Client disconnected… triggering handshake"); handshake_captured=true;
+      // create fake .cap file and trigger download
+      if(capture_file){
+        const content = `FAKE PCAP HANDSHAKE DATA\nBSSID: ${target_bssid}\nGenerated by White Hats Simulator\n`;
+        const blob = new Blob([content], {type:"text/plain"});
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url; a.download = capture_file+"-01.cap"; document.body.appendChild(a); a.click(); a.remove();
+        URL.revokeObjectURL(url);
+        println("\u001b[32m[+] WPA Handshake captured!\u001b[0m"); println("[*] Saved to: "+capture_file+"-01.cap\\n");
+      } else {
+        println("\u001b[31m[-] No capture filename set, cannot write .cap\u001b[0m\\n");
+      }
+    }
+  },85);
+}
+
+/* cracking simulation */
+function cmd_crack_password(){
+  if(!capture_file){ println("\u001b[31m[-] No capture file. Run airodump-ng -w first.\u001b[0m\\n"); return; }
+  if(!handshake_captured){ println("\u001b[31m[-] No handshake captured. Run deauth attack.\u001b[0m\\n"); return; }
+  const full = capture_file+"-01.cap";
+  println(""); println("Reading packets..."); 
+  setTimeout(()=>{
+    println("Opening "+full);
+    println("WPA Handshake: "+target_bssid+"\\n");
+    println(" BSSID              ESSID                     Encryption");
+    println(` ${target_bssid}   TARGET                     WPA2\\n`);
+    println("                             Aircrack-ng");
+    println("                   https://www.aircrack-ng.org\\n");
+    println("                 [00:00:00]  Cracking WPA Key\\n");
+    // progress loop
+    let attempts=0, total=50000;
+    const step = 700;
+    const iv = setInterval(()=>{
+      attempts += step;
+      const percent = Math.min(100, (attempts/total)*100);
+      // update status (clear recent few lines by adding separators)
+      printlnHTML(`<div style="margin-top:6px"> Tested: ${attempts} / ${total} keys (${percent.toFixed(2)}%)</div>`);
+      println(` Speed:  1024 k/s`);
+      const bar = Math.floor(percent/2);
+      let barHtml = "[" + "#".repeat(bar) + "-".repeat(50-bar) + "]";
+      println(barHtml);
+      if(attempts>=total){
+        clearInterval(iv);
+        println("\\n\u001b[32mKEY FOUND! [ password123 ]\u001b[0m");
+        println("Master Key     : 11 22 33 44 55 66 77 88 99 00 AA BB CC DD EE FF");
+        println("Transient Key  : 00 FF AA 99 88 77 66 55 44 33 22 11 10 20 30 40");
+        println("EAPOL HMAC     : AA BB CC DD EE FF 99 88 77 66 55 44 33 22 11 00\\n");
+      }
+    },100);
+  },500);
+}
+
+/* command parsing (simple) */
+function runCommand(raw){
+  const cmd = raw.trim();
+  if(!cmd) return;
+  println(`└─$ ${cmd}`, "line");
+  // help
+  if(cmd === "help"){ help(""); return; }
+  if(cmd.startsWith("help ")){ const t = cmd.split(" ")[1]; help(t); return; }
+  if(cmd === "clear"){ term.innerHTML=""; showBanner(); return; }
+  if(cmd === "exit"){ println("\u001b[36mEND MISSION.\u001b[0m"); return; }
+  if(cmd === "ip addr"){ cmd_ip_addr(); return; }
+  if(cmd === "iwconfig"){ cmd_iwconfig(); return; }
+  if(cmd === "sudo airmon-ng check kill"){ cmd_airmon_check_kill(); return; }
+  if(cmd === "sudo airmon-ng start wlan0"){ cmd_airmon_start(); return; }
+  if(cmd === "sudo airmon-ng stop wlan0mon"){ cmd_airmon_stop(); return; }
+  if(cmd === "sudo airodump-ng wlan0mon"){ cmd_airodump_scan(); return; }
+  // capture pattern: sudo airodump-ng -w <name> -c <ch> --bssid <BSSID> wlan0mon
+  let m = cmd.match(/^sudo airodump-ng -w ([^\s]+) -c (\d+) --bssid ([0-9A-Fa-f:]{17}) wlan0mon$/);
+  if(m){ cmd_capture_handshake(m[1], m[3], parseInt(m[2],10)); return; }
+  // deauth pattern
+  m = cmd.match(/^sudo aireplay-ng --deauth 0 -a ([0-9A-Fa-f:]{17}) wlan0mon$/);
+  if(m){ cmd_deauth(m[1]); return; }
+  // aircrack pattern: aircrack-ng <name>-01.cap -w rockyou.txt
+  if(capture_file){
+    const cap = capture_file+"-01.cap";
+    if(cmd.includes("aircrack-ng") && cmd.includes(cap)){ cmd_crack_password(); return; }
+  }
+  println("\u001b[31mbash: "+cmd+": command not found\u001b[0m\\n");
+}
+
+/* UI wiring */
+runBtn.addEventListener("click", ()=>{ runCommand(input.value); input.value=""; input.focus(); });
+clearBtn.addEventListener("click", ()=>{ term.innerHTML=""; showBanner(); });
+input.addEventListener("keydown", (e)=>{ if(e.key==="Enter"){ runCommand(input.value); input.value=""; }} );
+input.focus();
+</script>
+</body>
+</html>
