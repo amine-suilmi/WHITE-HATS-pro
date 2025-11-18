@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WHITE HATS - Wi-Fi Cracking Simulator Pro</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --primary: #00d4ff;
+      --primary-dark: #0099cc;
+      --secondary: #ff006e;
+      --success: #00ff41;
+      --warning: #ffd60a;
+      --danger: #ff006e;
+      --bg-dark: #0a0e27;
+      --bg-darker: #050812;
+      --panel: #1a1f3a;
+      --text-primary: #e0e6ff;
+      --text-secondary: #a0aac0;
+      --border: #2a3555;
+    }
+
+    html, body {
+      height: 100%;
+      background: linear-gradient(135deg, var(--bg-darker) 0%, var(--bg-dark) 100%);
+      color: var(--text-primary);
+      font-family: 'Courier New', 'Roboto Mono', monospace;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Header */
+    .header {
+      background: linear-gradient(90deg, rgba(0, 212, 255, 0.1) 0%, rgba(255, 0, 110, 0.05) 100%);
+      border-bottom: 2px solid var(--primary);
+      padding: 20px 30px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 4px 20px rgba(0, 212, 255, 0.1);
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+    }
+
+    .logo {
+      width: 45px;
+      height: 45px;
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      font-size: 24px;
+      box-shadow: 0 0 20px rgba(0, 212, 255, 0.3);
+    }
+
+    .header-title h1 {
+      font-size: 24px;
+      color: var(--primary);
+      margin: 0;
+      letter-spacing: 2px;
+      text-shadow: 0 0 10px rgba(0, 212, 255, 0.3);
+    }
+
+    .header-title p {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin: 4px 0 0 0;
+    }
+
+    .nav-buttons {
+      display: flex;
+      gap: 10px;
+    }
+
+    button {
+      padding: 10px 20px;
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: var(--bg-darker);
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: bold;
+      transition: all 0.3s ease;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      box-shadow: 0 4px 15px rgba(0, 212, 255, 0.2);
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(0, 212, 255, 0.4);
+    }
+
+    /* Main Content */
+    .container {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 60px 30px;
+      text-align: center;
+    }
+
+    .hero {
+      max-width: 800px;
+      margin-bottom: 60px;
+    }
+
+    .hero h2 {
+      font-size: 48px;
+      color: var(--primary);
+      margin-bottom: 20px;
+      text-shadow: 0 0 20px rgba(0, 212, 255, 0.3);
+      letter-spacing: 2px;
+    }
+
+    .hero p {
+      font-size: 16px;
+      color: var(--text-secondary);
+      margin-bottom: 30px;
+      line-height: 1.8;
+    }
+
+    .cta-buttons {
+      display: flex;
+      gap: 15px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-bottom: 60px;
+    }
+
+    .btn-primary {
+      padding: 15px 40px;
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: var(--bg-darker);
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: bold;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      box-shadow: 0 4px 20px rgba(0, 212, 255, 0.3);
+      transition: all 0.3s ease;
+      text-decoration: none;
+      display: inline-block;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 30px rgba(0, 212, 255, 0.5);
+    }
+
+    .btn-secondary {
+      padding: 15px 40px;
+      background: transparent;
+      color: var(--primary);
+      border: 2px solid var(--primary);
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: bold;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      transition: all 0.3s ease;
+      text-decoration: none;
+      display: inline-block;
+    }
+
+    .btn-secondary:hover {
+      background: rgba(0, 212, 255, 0.1);
+      box-shadow: 0 4px 20px rgba(0, 212, 255, 0.3);
+    }
+
+    /* Features Grid */
+    .features {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 30px;
+      max-width: 1000px;
+      margin-bottom: 60px;
+    }
+
+    .feature-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 30px;
+      transition: all 0.3s ease;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+    }
+
+    .feature-card:hover {
+      border-color: var(--primary);
+      box-shadow: 0 8px 30px rgba(0, 212, 255, 0.2);
+      transform: translateY(-5px);
+    }
+
+    .feature-icon {
+      font-size: 40px;
+      margin-bottom: 15px;
+    }
+
+    .feature-card h3 {
+      color: var(--primary);
+      margin-bottom: 10px;
+      font-size: 18px;
+    }
+
+    .feature-card p {
+      color: var(--text-secondary);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    /* Footer */
+    .footer {
+      background: rgba(0, 0, 0, 0.3);
+      border-top: 1px solid var(--border);
+      padding: 30px;
+      text-align: center;
+      color: var(--text-secondary);
+      font-size: 12px;
+    }
+
+    .footer p {
+      margin: 5px 0;
+    }
+
+    .footer a {
+      color: var(--primary);
+      text-decoration: none;
+    }
+
+    .footer a:hover {
+      text-decoration: underline;
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .hero h2 {
+        font-size: 32px;
+      }
+
+      .cta-buttons {
+        flex-direction: column;
+      }
+
+      .btn-primary, .btn-secondary {
+        width: 100%;
+      }
+
+      .features {
+        grid-template-columns: 1fr;
+      }
+
+      .header {
+        flex-direction: column;
+        gap: 15px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Header -->
+  <div class="header">
+    <div class="header-left">
+      <div class="logo">⚡</div>
+      <div class="header-title">
+        <h1>WHITE HATS</h1>
+        <p>Wi-Fi Cracking Simulator Pro</p>
+      </div>
+    </div>
+    <div class="nav-buttons">
+      <button onclick="window.location.href='index.html'">Launch Simulator</button>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <div class="container">
+    <div class="hero">
+      <h2>Master Wi-Fi Penetration Testing</h2>
+      <p>
+        Learn the fundamentals of network security through hands-on simulation.
+        WHITE HATS provides a safe, educational environment to understand Wi-Fi cracking
+        techniques used by security professionals.
+      </p>
+
+      <div class="cta-buttons">
+        <a href="index.html" class="btn-primary">🚀 Launch Simulator</a>
+        <a href="#features" class="btn-secondary">📚 Learn More</a>
+      </div>
+    </div>
+
+    <div id="features" class="features">
+      <div class="feature-card">
+        <div class="feature-icon">📡</div>
+        <h3>Network Scanning</h3>
+        <p>Discover and analyze Wi-Fi networks using simulated airodump-ng. Learn how to identify targets and gather network information.</p>
+      </div>
+
+      <div class="feature-card">
+        <div class="feature-icon">📥</div>
+        <h3>Handshake Capture</h3>
+        <p>Practice capturing WPA handshakes with realistic output. Understand the authentication process and packet analysis.</p>
+      </div>
+
+      <div class="feature-card">
+        <div class="feature-icon">⚔️</div>
+        <h3>Deauth Attacks</h3>
+        <p>Learn how deauthentication attacks work to force clients to reconnect and capture handshakes for offline analysis.</p>
+      </div>
+
+      <div class="feature-card">
+        <div class="feature-icon">🔓</div>
+        <h3>Password Cracking</h3>
+        <p>Simulate the password cracking process using dictionary attacks. Understand the speed and efficiency of modern cracking tools.</p>
+      </div>
+
+      <div class="feature-card">
+        <div class="feature-icon">🎓</div>
+        <h3>Educational Focus</h3>
+        <p>Comprehensive help system and workflow guidance. Perfect for beginners learning penetration testing fundamentals.</p>
+      </div>
+
+      <div class="feature-card">
+        <div class="feature-icon">🛡️</div>
+        <h3>100% Safe</h3>
+        <p>No real networks are used. All data is simulated and pre-configured. Perfect for learning without legal concerns.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <div class="footer">
+    <p><strong>WHITE HATS Club</strong> - Learning Security Through Simulation</p>
+    <p>For educational purposes only. Always obtain authorization before testing real networks.</p>
+    <p>
+      <a href="https://github.com/amine-suilmi/WHITE-HATS-pro" target="_blank">GitHub Repository</a> •
+      <a href="README.md">Documentation</a> •
+      <a href="LICENSE">License</a>
+    </p>
+    <p style="margin-top: 15px; color: var(--text-secondary);">© 2024 WHITE HATS Club. All rights reserved.</p>
+  </div>
+</body>
+</html>
